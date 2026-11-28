@@ -1,4 +1,4 @@
-const CACHE='horas-extras-pro-v27-cloud-fix';
+const CACHE='horas-extras-pro-v28-live-shift';
 const FILES=['./','./index.html','./manifest.webmanifest','./logo-gardy.png','./interface-tech-bg.png','./icons/icon-192.png','./icons/icon-512.png'];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)));
@@ -14,7 +14,7 @@ self.addEventListener('fetch',event=>{
  if(url.origin!==self.location.origin)return;
  const isPage=event.request.mode==='navigate'||url.pathname.endsWith('/index.html')||url.pathname.endsWith('/');
  if(isPage){
-  event.respondWith(fetch(event.request).then(response=>{
+  event.respondWith(fetch(event.request,{cache:'no-store'}).then(response=>{
    if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy));}
    return response;
   }).catch(()=>caches.match(event.request).then(cached=>cached||caches.match('./index.html'))));
