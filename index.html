@@ -1118,7 +1118,21 @@ button#saveBtn,button.primary{
    <span class="right"></span>
    <span class="pill">Verde = trabalho · azul = folga · amarelo = falta justificada · vermelho = falta não justificada</span>
   </div>
-  <div class="calendar" id="calendar"></div>
+  <style>
+#shiftPanel{margin:12px 0;padding:clamp(14px,3vw,24px);border:1px solid #ffffff25;border-radius:20px;background:#1c1c1c;color:#fff}
+#shiftPanel .shift-head,#shiftPanel .shift-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#shiftPanel .shift-head h3{margin:0;color:#fff;font-size:clamp(17px,3vw,23px)}
+#shiftStatus{margin:0;background:#163b26;color:#36cf71;border-radius:30px;padding:5px 10px;font-size:13px;font-weight:700}
+#shiftClock{font-size:clamp(36px,8vw,56px);font-weight:800;text-align:center;font-variant-numeric:tabular-nums;margin:12px 0 22px}
+#shiftPanel .shift-row{padding:9px 0;color:#aaa;font-size:15px}
+#shiftPanel .shift-row strong{color:white;font-size:19px;font-variant-numeric:tabular-nums}
+#shiftPanel input[type=time],#shiftPanel input[type=date]{background:transparent;border:0;color:white;font-weight:700;font-size:17px;width:auto;max-width:100%;padding:3px;color-scheme:dark}
+#shiftPanel .shift-buttons{display:grid;gap:12px;margin-top:16px}
+#shiftPanel .shift-buttons button{width:100%;min-height:52px;border-radius:16px;color:white;font-size:18px;font-weight:750}
+#shiftPanel button:disabled{opacity:.45}
+</style>
+<div id="shiftPanel"><div class="shift-head"><h3>◷ Controle de jornada</h3><span id="shiftStatus" role="status">Pronto para iniciar</span></div><p style="text-align:center;color:#aaa;margin:18px 0 0">Tempo efetivamente trabalhado</p><div id="shiftClock">00:00:00</div><div style="border-top:1px solid #ffffff25;padding-top:12px"><div class="shift-row"><label for="shiftStart">Início da jornada</label><input id="shiftStart" type="time"></div><div class="shift-row"><span>Intervalo automático</span><span><input aria-label="Início do intervalo" id="shiftBS" type="time" value="12:00"> – <input aria-label="Fim do intervalo" id="shiftBE" type="time" value="13:00"></span></div><div class="shift-row"><span>Horas normais</span><strong id="shiftNormal">00h 00min</strong></div><div class="shift-row"><span>Horas extras</span><strong id="shiftExtra">00h 00min</strong></div></div><div class="shift-buttons"><button type="button" id="shiftBegin" style="background:#197632">▷ Iniciar jornada</button><button type="button" id="shiftFinish" style="background:#bd1919" disabled>□ Encerrar jornada</button></div><details style="margin-top:12px;color:#aaa"><summary>Ajustes da jornada</summary><div class="shift-row"><label for="shiftDate">Data</label><input id="shiftDate" type="date"></div><label><input id="shiftBreak" type="checkbox" checked style="width:auto"> Descontar intervalo automático</label><button type="button" id="shiftDiscard" class="secondary" hidden>Descartar jornada</button></details></div>
+<div class="calendar" id="calendar"></div>
   <p class="note" id="calendarHelp" role="status">Navegue entre os meses ou toque em uma data para registrar uma jornada. A data escolhida abre o formulário.</p>
  </section>
  <section class="card" style="margin-top:16px" id="summaryCard">
@@ -3948,4 +3962,5 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
 })();
 </script>
 
+<script src="./live-shift.js"></script>
 </body></html>
