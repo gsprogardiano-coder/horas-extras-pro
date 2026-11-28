@@ -1118,7 +1118,7 @@ button#saveBtn,button.primary{
    <span class="right"></span>
    <span class="pill">Verde = trabalho · azul = folga · amarelo = falta justificada · vermelho = falta não justificada</span>
   </div>
-  <div class="calendar" id="calendar"></div>
+  <div class="card" id="liveShift" style="margin:12px 0"><h2>Controle de jornada</h2><div id="liveStatus" role="status" class="note">Pronto para iniciar</div><div id="liveClock" style="font-size:clamp(30px,7vw,48px);font-weight:800;text-align:center;font-variant-numeric:tabular-nums">00:00:00</div><div class="fields"><div class="field"><label for="liveDate">Data de início</label><input type="date" id="liveDate"></div><div class="field"><label for="liveStart">Início da jornada (editável)</label><input type="time" id="liveStart"></div><div class="field"><label for="liveBreakStart">Início do intervalo</label><input type="time" id="liveBreakStart" value="12:00"></div><div class="field"><label for="liveBreakEnd">Fim do intervalo</label><input type="time" id="liveBreakEnd" value="13:00"></div><div class="field full"><label><input type="checkbox" id="liveHasBreak" checked style="width:auto"> Descontar intervalo automático</label></div></div><div id="liveTotals" class="note"></div><div class="actions" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" id="liveBegin" style="background:#16734b;color:white">Iniciar jornada</button><button type="button" id="liveFinish" style="background:#a93242;color:white" disabled>Encerrar jornada</button></div><p class="note">Horários editáveis durante a jornada. Ao encerrar, revise a saída e salve no calendário.</p></div><div class="calendar" id="calendar"></div>
   <p class="note" id="calendarHelp" role="status">Navegue entre os meses ou toque em uma data para registrar uma jornada. A data escolhida abre o formulário.</p>
  </section>
  <section class="card" style="margin-top:16px" id="summaryCard">
@@ -3708,7 +3708,37 @@ function standaloneReportDocument(reportHtml,title){
  .gr-section-heading{display:flex;justify-content:space-between;margin:5px 0 7px}.gr-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8px}.gr-table thead{display:table-header-group}.gr-table th{background:#202631;color:#fff;text-align:center;padding:8px 4px;font-size:7.2px;line-height:1.3;white-space:normal;overflow-wrap:normal;word-break:keep-all}.gr-table td{border-bottom:1px solid #e5e7eb;padding:6px 4px;vertical-align:middle;overflow-wrap:normal;word-break:keep-all}.gr-table tbody tr:nth-child(even){background:#f7f8fa}.gr-table .num,.gr-table .money{text-align:right;white-space:nowrap}.gr-foot{margin-top:10px;padding-top:7px;border-top:1px solid #e1e4e8;color:#69717e;font-size:7px;line-height:1.4}.gr-foot p{margin:0 0 4px}
  .toolbar{position:sticky;top:0;padding:10px;background:#202631;color:#fff;display:flex;gap:10px;justify-content:center;z-index:2}.toolbar button{border:0;border-radius:8px;padding:10px 16px;font-weight:700}
  @media print{body{padding:0}.toolbar{display:none}.gr-table tr{break-inside:avoid;page-break-inside:avoid}.gr-kpis,.gr-person{break-inside:avoid;page-break-inside:avoid}}`;
- return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${reportEscape(title)}</title><style>${styles}</style></head><body><div class="toolbar"><button onclick="window.print()">Imprimir / Salvar PDF</button></div>${reportHtml}</body></html>`;
+ return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${reportEscape(title)}</title><style>${styles}</style></head><body><div class="toolbar"><button onclick="window.print()">Imprimir / Salvar PDF</button></div>${reportHtml}<script>
+(function(){
+const el=id=>document.getElementById(id);
+const key=()=> 'gardy-live-shift-v1-'+(authUser?.id||dataKey());
+const date=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const time=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const read=()=>{try{return JSON.parse(localStorage.getItem(key())||'null')}catch{return null}};
+const write=s=>{try{localStorage.setItem(key(),JSON.stringify(s));return true}catch{alert('Não foi possível salvar a jornada neste aparelho.');return false}};
+let scope='',active=null;
+function fields(s){el('liveDate').value=s.date;el('liveStart').value=s.start;el('liveBreakStart').value=s.bs;el('liveBreakEnd').value=s.be;el('liveHasBreak').checked=s.has}
+function values(){return {date:el('liveDate').value,start:el('liveStart').value,bs:el('liveBreakStart').value,be:el('liveBreakEnd').value,has:el('liveHasBreak').checked}}
+function startMs(s){return new Date(s.date+'T'+s.start+':00').getTime()}
+function interval(s,end){let a=new Date(s.date+'T'+s.bs+':00').getTime(),b=new Date(s.date+'T'+s.be+':00').getTime();if(b<a){const d=new Date(b);d.setDate(d.getDate()+1);b=d.getTime()}return s.has&&Number.isFinite(a)&&b>a?[Math.max(startMs(s),a),Math.min(end,b)]:[0,0]}
+function valid(s){return Number.isFinite(startMs(s))&&startMs(s)<=Date.now()&&(!s.has||(s.bs&&s.be&&s.bs!==s.be))}
+function refresh(){if(scope!==key()){scope=key();active=read();const n=new Date();fields(active||{date:date(n),start:time(n),bs:'12:00',be:'13:00',has:true})}
+el('liveBegin').disabled=!!active;el('liveFinish').disabled=!active;
+if(!active){el('liveClock').textContent='00:00:00';el('liveStatus').textContent='Pronto para iniciar';el('liveTotals').textContent='';return}
+const now=Date.now(),[a,b]=interval(active,now),seconds=Math.max(0,Math.floor((now-startMs(active)-Math.max(0,b-a))/1000));
+el('liveClock').textContent=[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(pad).join(':');
+const day=new Date(active.date+'T12:00').getDay(),normal=day===0?0:day===6?240:(Number(el('daily').value)||8)*60;
+el('liveTotals').textContent='Normais: '+fmtHours(Math.floor(Math.min(seconds/60,normal)))+' · Adicionais: '+fmtHours(Math.floor(Math.max(0,seconds/60-normal)));
+el('liveStatus').textContent=active.has&&b===now&&a<b?'Intervalo automático':'Jornada em andamento';
+}
+for(const id of ['liveDate','liveStart','liveBreakStart','liveBreakEnd','liveHasBreak'])el(id).addEventListener('change',()=>{if(!active)return;const s={...active,...values()};if(!valid(s)){alert('Confira a data, o início e o intervalo.');fields(active);return}if(write(s))active=s;else fields(active);refresh()});
+el('liveBegin').onclick=()=>{refresh();if(active)return;const n=new Date(),s={...values(),date:date(n),start:time(n)};if(!valid(s)){alert('Confira o intervalo.');return}if(write(s)){active=s;fields(s);refresh()}};
+el('liveFinish').onclick=()=>{refresh();if(!active)return;const s=active,n=new Date();if(n-startMs(s)>=86400000){alert('Jornadas de 24 horas ou mais precisam ser registradas manualmente em períodos separados.');return}if(time(n)===s.start&&date(n)===s.date){alert('Aguarde pelo menos um minuto ou corrija o início.');return}const end=new Date(n);end.setSeconds(0,0);const [a,b]=interval(s,end.getTime());resetForm();activateSectionTab('entryCard',false);openEntryForm(s.date);el('start').value=s.start;el('end').value=time(end);el('break2').value=b>a?'yes':'no';el('breakStart').value=b>a?time(new Date(a)):s.bs;el('breakEnd').value=b>a?time(new Date(b)):s.be;msg('Revise os horários e salve para concluir a jornada.');};
+const original=el('saveBtn').onclick;el('saveBtn').onclick=function(){const s=active;const before=entries.length;const matches=s&&el('date').value===s.date&&el('start').value===s.start&&el('dayType').value==='work'&&editingId===null;original.call(this);if(matches&&entries.length>before&&storageAvailable){localStorage.removeItem(key());active=null;refresh()}};
+window.addEventListener('storage',()=>{active=read();if(active)fields(active);refresh()});setInterval(refresh,1000);refresh();
+})();
+</script>
+</body></html>`;
 }
 function exportReportForStandalone(reportHtml,title,listLength){
  const fullHtml=standaloneReportDocument(reportHtml,title);
