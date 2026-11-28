@@ -3777,6 +3777,7 @@ $('reportAllXls')?.addEventListener('click',()=>exportExcel($('reportScope').val
 $('reportMonth')?.addEventListener('change',()=>{});
 
 
+function liveProjection(monthKey){try{return typeof window.gardyLiveProjection==='function'?window.gardyLiveProjection(monthKey):null;}catch(e){return null;}}
 function financeMonthMetrics(monthKey){
  const list=entries.filter(e=>String(e.date||'').startsWith(monthKey));
  let worked=0,extraMinutes=0,extraValue=0,nightValue=0,workDays=0;
@@ -3788,6 +3789,7 @@ function financeMonthMetrics(monthKey){
   nightValue+=Number(c.nightVal)||0;
   workDays++;
  });
+ const live=liveProjection(monthKey);if(live){worked+=live.worked;extraMinutes+=live.extraMinutes;extraValue+=live.extraValue;}
  const wd=Math.max(1,Number($('dsrWorkdays').value)||1);
  const rd=Math.max(0,Number($('dsrRestdays').value)||0);
  const dsr=(extraValue+nightValue)/wd*rd;
@@ -3838,6 +3840,7 @@ function renderAnnualPerformance(){
    const c=calc(e);month.worked+=Number(c.worked)||0;month.extra+=(Number(c.extra)||0)*60;month.value+=Number(c.extraVal)||0;month.days++;
   }
  });
+ months.forEach(m=>{const live=liveProjection(m.key);if(live){m.worked+=live.worked;m.extra+=live.extraMinutes;m.value+=live.extraValue;}});
  const total=months.reduce((a,m)=>({worked:a.worked+m.worked,extra:a.extra+m.extra,value:a.value+m.value,days:a.days+m.days}),{worked:0,extra:0,value:0,days:0});
  $('annualWorked').textContent=fmtHours(Math.round(total.worked));
  $('annualExtra').textContent=fmtHours(Math.round(total.extra));
