@@ -22,6 +22,23 @@ function safe(fn){return ()=>{try{load();fn();refresh();}catch(e){f('Status').te
 f('Begin').onclick=safe(()=>{if(state)return;const n=new Date(),s={...fields(),date:date(n),start:time(n)};valid(s);store(s);fill();});
 for(const id of ['Date','Start','BS','BE','Break'])f(id).addEventListener('change',safe(()=>{if(!state)return;const s={...state,...fields()};try{valid(s);if(s.end&&stamp(s.date,s.start)>=s.end)throw Error('Entrada deve anteceder a saída.');store(s);}catch(e){fill();throw e;}}));
 f('Discard').onclick=safe(()=>{if(state&&confirm('Descartar somente esta jornada em andamento?')){store(null);fill();}});
-f('Finish').onclick=safe(()=>{if(!state)return;const end=state.end||Math.floor(Date.now()/60000)*60000;const r=range(state,end);if(end-r.start>=86400000||r.net<60000)throw Error('A jornada deve ter entre 1 minuto e menos de 24 horas líquidas.');if(r.overlaps.length>1)throw Error('Revise manualmente: há dois intervalos na jornada.');store({...state,end});resetForm();activateSectionTab('entryCard',false);openEntryForm(state.date);$id('start').value=state.start;$id('end').value=time(new Date(end));const b=r.overlaps[0];$id('break2').value=b?'yes':'no';if(b){$id('breakStart').value=time(new Date(b[0]));$id('breakEnd').value=time(new Date(b[1]));}toggleDayType();const original=$id('saveBtn').onclick.shiftOriginal||$id('saveBtn').onclick;const owner=currentKey;const before=new Set(entries.map(e=>String(e.id)));$id('saveBtn').onclick=function(ev){try{original.call(this,ev);if(key()===owner&&entries.some(e=>!before.has(String(e.id)))&&storageAvailable){store(null);fill();refresh();}}finally{this.onclick=original;}};$id('saveBtn').onclick.shiftOriginal=original;});
+f('Finish').onclick=safe(()=>{
+ if(!state)return;
+ if(!confirm('Deseja encerrar a jornada?'))return;
+ const end=state.end||Math.floor(Date.now()/60000)*60000;
+ const r=range(state,end);
+ if(end-r.start>=86400000||r.net<60000)throw Error('A jornada deve ter entre 1 minuto e menos de 24 horas líquidas.');
+ if(r.overlaps.length>1)throw Error('Há dois intervalos. Ajuste o intervalo antes de encerrar.');
+ const b=r.overlaps[0];
+ const id=state.entryId||(window.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(16).slice(2));
+ const entry={id,date:state.date,dayType:'work',start:state.start,end:time(new Date(end)),breakStart:b?time(new Date(b[0])):'',breakEnd:b?time(new Date(b[1])):'',hasBreak:!!b,obs:''};
+ store({...state,end,entryId:id});
+ const existing=entries.findIndex(e=>String(e.id)===String(id));
+ if(existing<0)entries.push(entry);else entries[existing]=entry;
+ persist();
+ if(!storageAvailable)throw Error('Não foi possível salvar. Tente encerrar novamente.');
+ store(null);fill();refresh();
+ f('Status').textContent='Jornada encerrada e salva.';
+});
 window.addEventListener('pageshow',()=>{try{refresh();}catch(e){}});document.addEventListener('visibilitychange',()=>{if(!document.hidden)try{refresh();}catch(e){}});try{refresh();setInterval(()=>{try{refresh();}catch(e){f('Status').textContent='Não foi possível recuperar a jornada.';}},1000);}catch(e){f('Status').textContent='Controle de jornada indisponível neste navegador.';}
 })();
