@@ -3825,7 +3825,8 @@ function renderFinancialComparison(){
 function renderAnnualPerformance(){
  const host=$('annualRows'),select=$('annualYear');
  if(!host||!select)return;
- const years=[...new Set(entries.map(e=>String(e.date||'').slice(0,4)).filter(y=>/^\d{4}$/.test(y)))].sort();
+ const liveYear=window.gardyLiveYear?.();
+ const years=[...new Set([...entries.map(e=>String(e.date||'').slice(0,4)),liveYear].filter(y=>/^\d{4}$/.test(y||'')))].sort();
  const current=String(($('month').value||'').slice(0,4)||new Date().getFullYear());
  const previous=select.value;
  select.innerHTML=(years.length?years:[current]).map(y=>`<option value="${y}">${y}</option>`).join('');
@@ -3857,7 +3858,7 @@ function renderAnnualPerformance(){
    <small>${monthLabel}</small>
   </div>`;
  }).join('');
- $('annualRows').innerHTML=months.some(m=>m.count)?months.map(m=>`<tr><td>${m.label}</td><td>${fmtHours(Math.round(m.worked))}</td><td>${fmtHours(Math.round(m.extra))}</td><td>${money(m.value)}</td><td>${m.count}</td></tr>`).join(''):`<tr><td colspan="5" class="empty">Nenhum registro neste ano.</td></tr>`;
+ $('annualRows').innerHTML=months.some(m=>m.count||m.worked||m.extra)?months.map(m=>`<tr><td>${m.label}</td><td>${fmtHours(Math.round(m.worked))}</td><td>${fmtHours(Math.round(m.extra))}</td><td>${money(m.value)}</td><td>${m.count}</td></tr>`).join(''):`<tr><td colspan="5" class="empty">Nenhum registro neste ano.</td></tr>`;
 }
 
 const oldRenderForHistory=render;
