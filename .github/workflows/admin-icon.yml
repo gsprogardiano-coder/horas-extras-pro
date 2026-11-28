@@ -1,0 +1,35 @@
+name: Generate admin icon
+on:
+  push:
+    paths:
+      - '.github/workflows/admin-icon.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  icon:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pillow
+      - run: |
+          python - <<'PY'
+          from PIL import Image, ImageDraw, ImageFont
+          im=Image.open('logo-gardy.png').convert('RGBA')
+          im.thumbnail((488,488),Image.Resampling.LANCZOS)
+          out=Image.new('RGB',(512,512),'black')
+          out.paste(im,((512-im.width)//2,(512-im.height)//2),im)
+          d=ImageDraw.Draw(out)
+          d.rounded_rectangle((320,389,492,483),radius=22,fill='#b60019',outline='white',width=4)
+          f=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',48)
+          d.text((406,436),'ADM',font=f,fill='white',anchor='mm')
+          out.save('admin/icon-adm-512.png')
+          out.resize((192,192),Image.Resampling.LANCZOS).save('admin/icon-adm-192.png')
+          out.resize((180,180),Image.Resampling.LANCZOS).save('admin/icon-adm-180.png')
+          PY
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add admin/icon-adm-*.png
+          git diff --cached --quiet || git commit -m "Generate permanent ADM PNG icons"
+          git push
