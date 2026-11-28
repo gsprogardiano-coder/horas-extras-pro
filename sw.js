@@ -1,4 +1,4 @@
-const CACHE='horas-extras-pro-v39-abertura';
+const CACHE='horas-extras-pro-v40-identidade';
 const FILES=['./','./index.html','./live-shift.js','./manifest.webmanifest','./logo-gardy.png','./interface-tech-bg.png','./icons/icon-192.png','./icons/icon-512.png'];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)));
