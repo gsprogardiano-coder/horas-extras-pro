@@ -1,5 +1,5 @@
-const CACHE='horas-extras-pro-v42-recuperacao';
-const FILES=['./','./index.html','./live-shift.js','./manifest.webmanifest','./logo-gardy.png','./interface-tech-bg.png','./icons/icon-192.png','./icons/icon-512.png'];
+const CACHE='horas-extras-pro-v43-desktop-icons';
+const FILES=['./','./index.html','./live-shift.js','./manifest.webmanifest','./logo-gardy.png','./interface-tech-bg.png','./icons/gardy-desktop.svg','./admin/gardy-adm-desktop.svg'];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)));
  self.skipWaiting();
